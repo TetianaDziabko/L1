@@ -1,0 +1,76 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import quad
+
+
+n = 7
+N = int(input("Введіть порядок ряду Фур'є N: "))
+
+def f(x):
+    return n * np.sin(np.pi * n * x)
+
+def a_k(k):
+    if k == 0:
+        val, _ = quad(lambda x: f(x), 0, np.pi)
+        return val / np.pi
+    else:
+        val, _ = quad(lambda x: f(x) * np.cos(k * x), 0, np.pi)
+        return (2 / np.pi) * val
+
+def b_k(k):
+    val, _ = quad(lambda x: f(x) * np.sin(k * x), 0, np.pi)
+    return (2 / np.pi) * val
+
+def fourier_series(x, N):
+    result = a_k(0) / 2
+    for k in range(1, N+1):
+        result += a_k(k) * np.cos(k*x) + b_k(k) * np.sin(k*x)
+    return result
+
+def relative_error(N):
+    xs = np.linspace(0, np.pi, 500)
+    f_vals = f(xs)
+    approx_vals = [fourier_series(x, N) for x in xs]
+    error = np.linalg.norm(f_vals - approx_vals) / np.linalg.norm(f_vals)
+    return error
+
+a_coeffs = [a_k(k) for k in range(N+1)]
+b_coeffs = [b_k(k) for k in range(1, N+1)]
+
+print("Коефіцієнти a_k:", a_coeffs)
+print("Коефіцієнти b_k:", b_coeffs)
+print("Відносна похибка:", relative_error(N))
+
+xs = np.linspace(0, np.pi, 500)
+f_vals = f(xs)
+approx_vals = [fourier_series(x, N) for x in xs]
+
+plt.figure(figsize=(10, 6))
+plt.plot(xs, f_vals, label="Оригінальна функція f(x)")
+plt.plot(xs, approx_vals, label=f"Наближення рядом Фур'є (N={N})", linestyle='--')
+plt.legend()
+plt.title("Наближення функції рядом Фур'є")
+plt.xlabel("x")
+plt.ylabel("f(x)")
+plt.grid(True)
+plt.show()
+
+plt.figure(figsize=(10, 6))
+plt.stem(range(len(a_coeffs)), a_coeffs, linefmt='b-', markerfmt='bo', basefmt=" ")
+plt.stem(range(1, len(b_coeffs)+1), b_coeffs, linefmt='r-', markerfmt='ro', basefmt=" ")
+plt.title("Коефіцієнти Фур'є")
+plt.xlabel("k")
+plt.ylabel("Коефіцієнти")
+plt.legend(["a_k", "b_k"])
+plt.grid(True)
+plt.show()
+
+with open("fourier_results.txt", "w", encoding="utf-8") as f_out:
+    f_out.write(f"Варіант 7, порядок N = {N}\n")
+    f_out.write("Коефіцієнти a_k:\n")
+    f_out.write(str(a_coeffs) + "\n")
+    f_out.write("Коефіцієнти b_k:\n")
+    f_out.write(str(b_coeffs) + "\n")
+    f_out.write(f"Відносна похибка: {relative_error(N)}\n")
+
+print("Результати збережено у файл fourier_results.txt")
